@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Cereal Box one-station launcher. Works from any working directory.
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+exec python3 "$HERE/cereal_box_gui.py" --root "${CEREAL_BOX_ROOT:-$HERE}" "$@"

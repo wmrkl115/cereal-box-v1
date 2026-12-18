@@ -1,0 +1,11 @@
+DeepSeek logo notice
+====================
+
+`deepseek-logo.png` is a small, white-pill rendering of the DeepSeek wordmark
+downloaded from https://cdn.deepseek.com/logo.png on 2026-12-18 (HKT).
+
+It is used only to identify the DeepSeek model service that Cereal Box connects
+to through DeepSeek Harness. The DeepSeek name, the DeepSeek logo, and the
+whale mark are trademarks of DeepSeek.
+
+Cereal Box is an independent project and is not affiliated with DeepSeek.

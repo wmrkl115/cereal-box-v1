@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2a5b"/>
+      <stop offset="1" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <radialGradient id="spark" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fef9c3"/>
+      <stop offset="1" stop-color="#facc15"/>
+    </radialGradient>
+  </defs>
+
+  <!-- app tile -->
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bg)"/>
+  <circle cx="128" cy="100" r="82" fill="#38bdf8" opacity="0.14"/>
+
+  <!-- manager network: a central AI node linked to three workers -->
+  <g stroke="#7dd3fc" stroke-width="5" stroke-linecap="round" opacity="0.95">
+    <line x1="128" y1="92" x2="78" y2="62"/>
+    <line x1="128" y1="92" x2="178" y2="62"/>
+    <line x1="128" y1="92" x2="128" y2="40"/>
+  </g>
+  <g fill="#e0f2fe">
+    <circle cx="78" cy="62" r="9"/>
+    <circle cx="178" cy="62" r="9"/>
+    <circle cx="128" cy="40" r="9"/>
+  </g>
+  <!-- central spark -->
+  <path d="M128 64 L139 85 L161 92 L139 99 L128 120 L117 99 L95 92 L117 85 Z" fill="url(#spark)"/>
+  <circle cx="128" cy="92" r="9" fill="#fff7cc"/>
+
+  <!-- cereal bowl -->
+  <ellipse cx="128" cy="153" rx="76" ry="16" fill="#fde68a"/>
+  <ellipse cx="128" cy="152" rx="68" ry="11" fill="#fbbf24" opacity="0.55"/>
+  <path d="M52 158 C54 196 86 222 128 222 C170 222 202 196 204 158 Z" fill="url(#bowl)"/>
+  <path d="M52 158 C52 170 86 179 128 179 C170 179 204 170 204 158 Z" fill="#f8fafc"/>
+
+  <!-- cereal pieces -->
+  <circle cx="96" cy="147" r="11" fill="#fb923c"/>
+  <circle cx="128" cy="140" r="13" fill="#f59e0b"/>
+  <circle cx="160" cy="148" r="10" fill="#facc15"/>
+  <circle cx="112" cy="159" r="8" fill="#fdba74"/>
+  <circle cx="146" cy="160" r="8" fill="#fde047"/>
+</svg>

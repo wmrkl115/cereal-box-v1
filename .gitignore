@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Runtime folders created when running from source
+Manager/
+worker-*/
+work-results/
+
+# Build output
+build/
+dist/
+*.egg-info/
