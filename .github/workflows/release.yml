@@ -43,7 +43,16 @@ jobs:
         run: Copy-Item "dist/DeepSeek Cereal Box.exe" "${{ matrix.asset }}"
       - name: Package macOS
         if: runner.os == 'macOS'
-        run: ditto -c -k --sequesterRsrc --keepParent "dist/DeepSeek Cereal Box.app" "${{ matrix.asset }}"
+        run: |
+          if [ -d "dist/DeepSeek Cereal Box.app" ]; then
+            ditto -c -k --sequesterRsrc --keepParent "dist/DeepSeek Cereal Box.app" "${{ matrix.asset }}"
+          elif [ -f "dist/DeepSeek Cereal Box" ]; then
+            ditto -c -k "dist/DeepSeek Cereal Box" "${{ matrix.asset }}"
+          else
+            echo "No macOS build output found"
+            ls -R dist
+            exit 1
+          fi
       - name: Package Linux
         if: runner.os == 'Linux'
         run: cp "dist/DeepSeek Cereal Box" "${{ matrix.asset }}" && chmod +x "${{ matrix.asset }}"

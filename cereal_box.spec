@@ -62,3 +62,14 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
 )
+
+if sys.platform == "darwin":
+    app = BUNDLE(
+        exe,
+        name="DeepSeek Cereal Box.app",
+        icon=None,
+        bundle_identifier="com.wmrkl115.cereal-box",
+        info_plist={
+            "NSHighResolutionCapable": True,
+        },
+    )
