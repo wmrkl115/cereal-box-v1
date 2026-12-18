@@ -835,6 +835,7 @@ class CerealBoxStation:
             font=F_SMALL,
             relief="flat",
             bg=FIELD,
+            fg=TEXT,
             highlightthickness=1,
             highlightbackground=BORDER,
         )
@@ -870,6 +871,7 @@ class CerealBoxStation:
                 font=F_SMALL,
                 relief="flat",
                 bg=FIELD,
+                fg=TEXT,
                 highlightthickness=1,
                 highlightbackground=BORDER,
             ).pack(side="left", padx=(3, 8))

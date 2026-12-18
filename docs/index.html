@@ -383,6 +383,63 @@
     .stat:nth-child(3) strong { color: #86efac; }
     .stat:nth-child(4) strong { color: #fde68a; }
 
+    .install { padding: 20px 0 30px; }
+    .install-card {
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .02));
+    }
+    .install-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .install-tab {
+      padding: 9px 16px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .04);
+      color: var(--muted);
+      font: 600 13px system-ui, sans-serif;
+      cursor: pointer;
+      transition: background .2s ease, color .2s ease, border-color .2s ease;
+    }
+    .install-tab:hover { color: var(--text); }
+    .install-tab.active {
+      color: #06101f;
+      background: #fff;
+      border-color: #fff;
+    }
+    .install-panel { display: none; }
+    .install-panel.active { display: block; }
+    .install-steps { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+    .install-step {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 12px;
+      align-items: start;
+      counter-increment: step;
+    }
+    .install-step::before {
+      content: counter(step);
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(96, 165, 250, .16);
+      color: #bfdbfe;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .install-step strong { display: block; margin-bottom: 3px; font-size: 15px; }
+    .install-step span { color: var(--muted); font-size: 14px; }
+    .install-step code, .cta code {
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, .08);
+      color: #e2e8f0;
+      font-size: .9em;
+    }
+    .install-note { margin-top: 20px; color: var(--muted); font-size: 13px; }
+
     .cta {
       position: relative;
       margin: 0 auto 90px;
@@ -458,6 +515,7 @@
     <nav class="nav-links" aria-label="Main navigation">
       <a href="#features">Features</a>
       <a href="#guards">Guard rails</a>
+      <a href="#install">Install</a>
       <a href="#download">Download</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -605,6 +663,49 @@
       </div>
     </section>
 
+    <section id="install">
+      <div class="section-head reveal">
+        <div class="section-kicker">Install</div>
+        <h2>On your machine in<br><span class="gradient">under a minute.</span></h2>
+        <p class="section-sub">The release builds are portable: no Python installation needed. <a href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" target="_blank" rel="noopener" style="color:#93c5fd">Open the latest release ↗</a></p>
+      </div>
+      <div class="install-card reveal">
+        <div class="install-tabs" role="tablist" aria-label="Install platform">
+          <button class="install-tab" type="button" role="tab" aria-selected="true" data-tab="windows">Windows</button>
+          <button class="install-tab" type="button" role="tab" aria-selected="false" data-tab="macos">macOS</button>
+          <button class="install-tab" type="button" role="tab" aria-selected="false" data-tab="linux">Linux</button>
+        </div>
+
+        <div class="install-panel" id="install-windows" role="tabpanel">
+          <ol class="install-steps">
+            <li class="install-step"><div><strong>Download the Windows build</strong><span>On GitHub Releases, download <code>DeepSeek-Cereal-Box-Windows.exe</code>.</span></div></li>
+            <li class="install-step"><div><strong>Run the file</strong><span>Double-click the executable. If Windows SmartScreen appears, choose <strong>More info → Run anyway</strong> — the build is unsigned.</span></div></li>
+            <li class="install-step"><div><strong>Add your DeepSeek API key</strong><span>The app opens with a first-run workspace at <code>C:\Users\&lt;you&gt;\CerealBox</code>. Use the API key button in the header to save and test a key.</span></div></li>
+            <li class="install-step"><div><strong>Run your first command</strong><span>Type a request, optionally enable <strong>Confirm mode</strong>, and press Run. No terminal window or Python is required.</span></div></li>
+          </ol>
+        </div>
+
+        <div class="install-panel" id="install-macos" role="tabpanel">
+          <ol class="install-steps">
+            <li class="install-step"><div><strong>Download the macOS build</strong><span>On GitHub Releases, download <code>DeepSeek-Cereal-Box-macOS.zip</code>.</span></div></li>
+            <li class="install-step"><div><strong>Unzip and move the app</strong><span>Double-click the ZIP, then drag <strong>DeepSeek Cereal Box.app</strong> into your Applications folder.</span></div></li>
+            <li class="install-step"><div><strong>Open it the first time</strong><span>macOS will block an unsigned app if you double-click it. Right-click the app, choose <strong>Open</strong>, then confirm Open again.</span></div></li>
+            <li class="install-step"><div><strong>Add your DeepSeek API key</strong><span>The first-run workspace is <code>~/CerealBox</code>. Open the API key dialog from the header, save your key, and start a run.</span></div></li>
+          </ol>
+        </div>
+
+        <div class="install-panel" id="install-linux" role="tabpanel">
+          <ol class="install-steps">
+            <li class="install-step"><div><strong>Download the Linux build</strong><span>On GitHub Releases, download <code>DeepSeek-Cereal-Box-Linux-x86_64</code>.</span></div></li>
+            <li class="install-step"><div><strong>Make it executable</strong><span>Run <code>chmod +x DeepSeek-Cereal-Box-Linux-x86_64</code> once, then launch it.</span></div></li>
+            <li class="install-step"><div><strong>Use the writable workspace</strong><span>The app creates <code>~/CerealBox</code> on first launch. Add your API key from the header and run a request.</span></div></li>
+          </ol>
+        </div>
+
+        <p class="install-note">Prefer to run from source? Download this repository, run <code>python3 -m pip install -r requirements.txt</code>, then start with <code>./cereal-box</code>. The app needs Python 3.10+ with Tkinter.</p>
+      </div>
+    </section>
+
     <section id="download" class="cta reveal">
       <div class="section-kicker">Ready when you are</div>
       <h2>Pull the whole box.<br><span class="gradient">Start in one click.</span></h2>
@@ -655,6 +756,23 @@
     } else {
       items.forEach((item) => item.classList.add("in"));
     }
+
+    const installTabs = document.querySelectorAll(".install-tab");
+    const installPanels = document.querySelectorAll(".install-panel");
+    function showInstallTab(name) {
+      installTabs.forEach((tab) => {
+        const active = tab.dataset.tab === name;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+      installPanels.forEach((panel) => {
+        panel.classList.toggle("active", panel.id === `install-${name}`);
+      });
+    }
+    installTabs.forEach((tab) => {
+      tab.addEventListener("click", () => showInstallTab(tab.dataset.tab));
+    });
+    if (installTabs.length) showInstallTab("windows");
   </script>
 </body>
 </html>
