@@ -517,7 +517,6 @@
       <a href="#guards">Guard rails</a>
       <a href="#install">Install</a>
       <a href="#download">Download</a>
-      <a href="#contact">Contact</a>
     </nav>
     <a class="nav-cta" href="https://github.com/wmrkl115/cereal-box-v1" target="_blank" rel="noopener">GitHub ↗</a>
   </header>
@@ -531,7 +530,7 @@
           DeepSeek Cereal Box turns one prompt into a managed team of parallel AI workers — with live progress, real guard rails, and results collected in one place.
         </p>
         <div class="actions">
-          <a class="btn btn-primary" href="https://github.com/wmrkl115/cereal-box-v1/archive/refs/heads/main.zip" download>
+          <a class="btn btn-primary" id="hero-download" href="https://github.com/wmrkl115/cereal-box-v1/archive/refs/heads/main.zip" download>
             <span>Download Cereal Box</span>
             <span aria-hidden="true">↓</span>
           </a>
@@ -539,8 +538,8 @@
         </div>
         <div class="hero-meta">
           <span><i class="dot"></i> Windows · macOS · Linux</span>
-          <span><i class="dot"></i> Python + Tkinter</span>
-          <span><i class="dot"></i> One-click source download</span>
+          <span><i class="dot"></i> No Python needed for the app</span>
+          <span><i class="dot"></i> One button picks your OS</span>
         </div>
       </div>
 
@@ -567,10 +566,10 @@
               <div class="mock-foot"><span>Plan accepted</span><strong>3 workers</strong></div>
             </div>
             <div class="mock-card" style="margin:0;">
-              <div class="mock-label">Token guard</div>
+              <div class="mock-label">Total budget</div>
               <div class="mock-line"><i style="width:64%"></i></div>
               <div class="mock-line short"><i style="width:36%;background:linear-gradient(90deg,#fbbf24,#f97316)"></i></div>
-              <div class="mock-foot"><span>Per-worker budget</span><strong>8M tokens</strong></div>
+              <div class="mock-foot"><span>Run limit</span><strong>USD/CNY · tokens</strong></div>
             </div>
           </div>
           <div class="mock-workers" style="margin-top:10px;">
@@ -627,6 +626,11 @@
           <p>Hard caps on actions, screenshots, searches, web fetches, chart builds, tokens, and time. The runner cancels a runaway worker instead of letting it loop.</p>
         </article>
         <article class="feature reveal">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v11H4z"/><path d="M4 10h16"/><circle cx="16.5" cy="14.5" r="1.3" fill="currentColor" stroke="none"/></svg></div>
+          <h3>Total Budget Control</h3>
+          <p><span class="accent">One budget for the whole run.</span> Set a ceiling in USD or CNY, or switch the dropdown to limit tokens instead. When the limit is reached all workers stop — so more workers and more models never turn into a surprise bill.</p>
+        </article>
+        <article class="feature reveal">
           <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.4"/></svg></div>
           <h3>DeepSeek model selector</h3>
           <p>Choose Flash for everyday speed or the stronger reasoning model when quality matters. The choice is passed to the Manager and every worker.</p>
@@ -658,7 +662,7 @@
       <div class="stats">
         <div class="stat reveal"><strong>3</strong><span>parallel workers by default</span></div>
         <div class="stat reveal"><strong>600s</strong><span>hard worker timeout</span></div>
-        <div class="stat reveal"><strong>8M</strong><span>default token budget per worker</span></div>
+        <div class="stat reveal"><strong>1</strong><span>total budget per run — USD/CNY or tokens</span></div>
         <div class="stat reveal"><strong>8</strong><span>hard agent maximum per run</span></div>
       </div>
     </section>
@@ -702,6 +706,7 @@
           </ol>
         </div>
 
+        <p class="install-note"><strong>Not technical?</strong> Use the big white download button — it detects your OS and picks the right build. If you accidentally downloaded a source ZIP, open GitHub Releases and grab the Windows <code>.exe</code> or macOS <code>.zip</code> instead.</p>
         <p class="install-note">Prefer to run from source? Download this repository, run <code>python3 -m pip install -r requirements.txt</code>, then start with <code>./cereal-box</code>. The app needs Python 3.10+ with Tkinter.</p>
       </div>
     </section>
@@ -710,24 +715,15 @@
       <div class="section-kicker">Ready when you are</div>
       <h2>Pull the whole box.<br><span class="gradient">Start in one click.</span></h2>
       <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/wmrkl115/cereal-box-v1/archive/refs/heads/main.zip" download>
-          <span>Download the GitHub repo</span>
+        <a class="btn btn-primary" id="cta-download" href="https://github.com/wmrkl115/cereal-box-v1/archive/refs/heads/main.zip" download>
+          <span>Download Cereal Box</span>
           <span aria-hidden="true">↓</span>
         </a>
-        <a class="btn btn-ghost" href="https://github.com/wmrkl115/cereal-box-v1/releases" target="_blank" rel="noopener">Standalone builds</a>
+        <a class="btn btn-ghost" href="https://github.com/wmrkl115/cereal-box-v1/archive/refs/heads/main.zip" download>Source ZIP (for developers)</a>
       </div>
-      <small>Downloads the repository as a ZIP. Run <code>python3 -m pip install -r requirements.txt</code> and launch <code>./cereal-box</code>.</small>
+      <small id="download-note">The big button detects your OS and grabs the right app build. No Python, no terminal, no setup.</small>
     </section>
 
-    <section id="contact">
-      <div class="cta reveal" style="margin-bottom:70px;">
-        <div class="section-kicker">Say hello</div>
-        <h2>Built by one person.<br><span class="gradient">Open to feedback.</span></h2>
-        <div class="actions">
-          <a class="btn btn-primary contact" href="mailto:wmrkl111@gmail.com">wmrkl111@gmail.com</a>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer>
@@ -773,6 +769,70 @@
       tab.addEventListener("click", () => showInstallTab(tab.dataset.tab));
     });
     if (installTabs.length) showInstallTab("windows");
+
+    const repo = "wmrkl115/cereal-box-v1";
+    const sourceZip = "https://github.com/wmrkl115/cereal-box-v1/archive/refs/heads/main.zip";
+    const downloadButtons = [
+      document.getElementById("hero-download"),
+      document.getElementById("cta-download"),
+    ].filter(Boolean);
+    const downloadNote = document.getElementById("download-note");
+
+    function detectOS() {
+      const ua = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || "";
+      if (/win/i.test(ua)) return "Windows";
+      if (/mac|iphone|ipad|ipod/i.test(ua)) return "macOS";
+      if (/linux/i.test(ua)) return "Linux";
+      return "";
+    }
+
+    function pickAsset(assets, os) {
+      if (os === "Windows") return assets.find((a) => /windows|\.exe$/i.test(a.name));
+      if (os === "macOS") return assets.find((a) => /macos|darwin|\.zip$/i.test(a.name));
+      if (os === "Linux") return assets.find((a) => /linux/i.test(a.name));
+      return null;
+    }
+
+    function setButtonLink(button, url, label, removeDownload) {
+      button.href = url;
+      if (removeDownload) button.removeAttribute("download");
+      const text = button.querySelector("span");
+      if (text) text.textContent = label;
+    }
+
+    async function setupDownloads() {
+      const os = detectOS();
+      try {
+        const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
+        if (!response.ok) throw new Error("release unavailable");
+        const release = await response.json();
+        const asset = pickAsset(release.assets || [], os);
+        if (!asset) {
+          for (const button of downloadButtons) {
+            setButtonLink(button, release.html_url, "Open the latest release", true);
+          }
+          if (downloadNote) {
+            downloadNote.textContent = `${release.tag_name} is ready — choose your file on the release page.`;
+          }
+          return;
+        }
+        for (const button of downloadButtons) {
+          setButtonLink(button, asset.browser_download_url, `Download for ${os}`, true);
+        }
+        if (downloadNote) {
+          downloadNote.textContent = `Latest release ${release.tag_name}. No Python, no terminal, no setup — the button picked the ${os} build.`;
+        }
+      } catch (error) {
+        for (const button of downloadButtons) {
+          setButtonLink(button, sourceZip, "Download source ZIP", false);
+        }
+        if (downloadNote) {
+          downloadNote.textContent = "No ready-made app release found yet. The button downloads the source ZIP; check Releases for the Windows/macOS app builds.";
+        }
+      }
+    }
+
+    setupDownloads();
   </script>
 </body>
 </html>

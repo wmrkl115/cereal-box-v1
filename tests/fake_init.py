@@ -35,6 +35,11 @@ def main() -> int:
     parser.add_argument("--max-web-fetch", type=int, default=6)
     parser.add_argument("--max-heavy-artifacts", type=int, default=4)
     parser.add_argument("--max-tokens", type=int, default=8_000_000)
+    parser.add_argument("--total-budget-mode", default="cost")
+    parser.add_argument("--total-budget", type=float, default=5.0)
+    parser.add_argument("--budget-currency", default="USD")
+    parser.add_argument("--cny-rate", type=float, default=7.2)
+    parser.add_argument("--confirm-mode", action="store_true")
     parser.add_argument("--model", default="")
     args = parser.parse_args()
     request = args.request_file.read_text(encoding="utf-8") if args.request_file else "no request"

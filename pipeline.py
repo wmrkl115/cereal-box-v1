@@ -50,6 +50,7 @@ except ImportError:  # pragma: no cover - Chrome selection is best-effort
 
 from cereal_events import emit_event, set_event_mode
 import deepseek_models
+import usage_metrics
 
 
 def emit_worker_event(event: str, state: "WorkerState", **fields: Any) -> None:
@@ -69,6 +70,9 @@ DEFAULT_MAX_WEB_SEARCH = 8
 DEFAULT_MAX_WEB_FETCH = 6
 DEFAULT_MAX_HEAVY_ARTIFACTS = 4
 DEFAULT_MAX_TOKENS = 8_000_000
+DEFAULT_TOTAL_BUDGET = 5.0
+DEFAULT_BUDGET_CURRENCY = "USD"
+DEFAULT_CNY_RATE = 7.2
 DSH_NPX_SPEC = "@deepseek-ai/dsh@0.3.0-rc.2"
 FULL_ACCESS_PRESET = "danger-full-access"
 RUNNER_FILES = {"log.txt", "web.log"}
@@ -159,6 +163,56 @@ class WorkerLimits:
     max_web_fetch: int = DEFAULT_MAX_WEB_FETCH
     max_heavy_artifacts: int = DEFAULT_MAX_HEAVY_ARTIFACTS
     max_tokens: int = DEFAULT_MAX_TOKENS
+
+
+@dataclass
+class RunBudget:
+    """Shared total budget across every worker in one pipeline run."""
+
+    mode: str = "cost"
+    limit: float = DEFAULT_TOTAL_BUDGET
+    currency: str = DEFAULT_BUDGET_CURRENCY
+    cny_rate: float = DEFAULT_CNY_RATE
+    pricing: dict[str, Any] = field(default_factory=dict)
+    stop_event: threading.Event = field(default_factory=threading.Event)
+    token_total: int = 0
+    cost_usd_total: float = 0.0
+    exceeded_reason: str = ""
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def add(self, tokens: int, cost_usd: float) -> bool:
+        with self._lock:
+            self.token_total += max(0, int(tokens))
+            self.cost_usd_total += max(0.0, float(cost_usd))
+            if self.limit <= 0:
+                return False
+            if self.mode == "tokens":
+                if self.token_total > self.limit:
+                    self.exceeded_reason = (
+                        f"total tokens used {self.token_total:,}, "
+                        f"limit {self.limit:,.0f}"
+                    )
+                    self.stop_event.set()
+                    return True
+            else:
+                limit_usd = (
+                    self.limit / max(0.01, self.cny_rate)
+                    if self.currency.upper() == "CNY"
+                    else self.limit
+                )
+                if self.cost_usd_total > limit_usd:
+                    self.exceeded_reason = (
+                        f"total cost used ${self.cost_usd_total:.4f}, "
+                        f"limit {self.limit:.2f} {self.currency.upper()}"
+                    )
+                    self.stop_event.set()
+                    return True
+        return False
+
+    def describe(self) -> str:
+        if self.mode == "tokens":
+            return f"{self.limit:,.0f} total tokens"
+        return f"{self.limit:.2f} {self.currency.upper()} total cost"
 
 
 def is_heavy_artifact_call(name: str, raw_arguments: str) -> bool:
@@ -621,6 +675,11 @@ def build_prompt(
     limits: WorkerLimits | None = None,
 ) -> str:
     limits = limits or WorkerLimits()
+    token_limit = (
+        f", and {limits.max_tokens / 1_000_000:.1f}M total tokens"
+        if limits.max_tokens > 0
+        else ""
+    )
     return (
         f"{command}\n\n"
         "Runner instructions:\n"
@@ -633,8 +692,7 @@ def build_prompt(
         "- Budget (enforced by the runner; crossing a limit cancels your turn): "
         f"at most {limits.max_actions} tool calls, {limits.max_read_image} image reads, "
         f"{limits.max_web_search} web searches, {limits.max_web_fetch} web fetches, "
-        f"{limits.max_heavy_artifacts} chart/spreadsheet build runs, and "
-        f"{limits.max_tokens / 1_000_000:.1f}M total tokens.\n"
+        f"{limits.max_heavy_artifacts} chart/spreadsheet build runs{token_limit}.\n"
         "- Do not create charts or spreadsheets unless the task explicitly requires them; "
         "if required, generate the final artifact in one pass and avoid repeated rebuilds.\n"
         "- Keep outputs short. Do not re-read whole files or take repeated screenshots; "
@@ -945,11 +1003,39 @@ def _stop_for_budget(state: WorkerState, reason: str) -> None:
     emit_worker_event("worker_status", state, status=state.status, error=state.error)
 
 
+def _assistant_model(data: dict[str, Any], state: WorkerState) -> str:
+    message = data.get("message")
+    if isinstance(message, dict):
+        source = message.get("source")
+        if isinstance(source, dict) and source.get("model"):
+            return str(source["model"])
+    return state.model or "deepseek-flash"
+
+
+def _usage_cost_usd(
+    usage: dict[str, Any],
+    model: str,
+    pricing: dict[str, Any],
+) -> float:
+    record = usage_metrics.UsageRecord(
+        session_id="",
+        provider=deepseek_models.PROVIDER,
+        model=model,
+        input_tokens=int(usage.get("inputTokens") or 0),
+        cache_read_tokens=int(usage.get("cacheReadTokens") or 0),
+        cache_write_tokens=int(usage.get("cacheWriteTokens") or 0),
+        output_tokens=int(usage.get("outputTokens") or 0),
+        timestamp=time.time(),
+    )
+    return usage_metrics.record_cost(record, pricing) or 0.0
+
+
 def monitor_worker(
     state: WorkerState,
     prompt: str,
     timeout: float,
     limits: WorkerLimits | None = None,
+    run_budget: RunBudget | None = None,
 ) -> None:
     limits = limits or WorkerLimits()
     timeout = min(float(timeout), MAX_WORKER_TIMEOUT)
@@ -972,6 +1058,11 @@ def monitor_worker(
 
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
+        if run_budget is not None and run_budget.stop_event.is_set():
+            _stop_for_budget(
+                state, run_budget.exceeded_reason or "total budget exceeded"
+            )
+            return
         try:
             events = state.client.events(state.session_id)
         except Exception as exc:
@@ -1020,7 +1111,7 @@ def monitor_worker(
                         tokens=state.token_total,
                         cache_read=state.cache_read_total,
                     )
-                    if state.token_total > limits.max_tokens:
+                    if limits.max_tokens > 0 and state.token_total > limits.max_tokens:
                         reason = (
                             f"tokens used {state.token_total:,}, "
                             f"limit {limits.max_tokens:,}"
@@ -1028,6 +1119,25 @@ def monitor_worker(
                         _stop_for_budget(state, reason)
                         stopped_reason = reason
                         break
+                    if run_budget is not None:
+                        model = _assistant_model(data, state)
+                        cost = _usage_cost_usd(usage, model, run_budget.pricing)
+                        if run_budget.add(
+                            int(usage.get("totalTokens") or 0), cost
+                        ):
+                            reason = (
+                                run_budget.exceeded_reason
+                                or "total budget exceeded"
+                            )
+                            emit_event(
+                                "run_budget_exceeded",
+                                source="pipeline",
+                                worker=state.name,
+                                message=reason,
+                            )
+                            _stop_for_budget(state, reason)
+                            stopped_reason = reason
+                            break
                 text = assistant_text(data.get("message"))
                 if text.strip():
                     state.final_answer = text.strip()
@@ -1361,6 +1471,33 @@ def main(argv: Iterable[str] | None = None) -> int:
         default=DEFAULT_MAX_TOKENS,
         help=f"maximum total tokens per worker (default: {DEFAULT_MAX_TOKENS:,})",
     )
+    parser.add_argument(
+        "--total-budget-mode",
+        choices=("cost", "tokens"),
+        default="cost",
+        help="limit the whole run by estimated cost or by total tokens (default: cost)",
+    )
+    parser.add_argument(
+        "--total-budget",
+        type=float,
+        default=DEFAULT_TOTAL_BUDGET,
+        help=(
+            "total run budget: currency amount in cost mode, or absolute token "
+            f"count in tokens mode (default: {DEFAULT_TOTAL_BUDGET})"
+        ),
+    )
+    parser.add_argument(
+        "--budget-currency",
+        choices=("USD", "CNY"),
+        default=DEFAULT_BUDGET_CURRENCY,
+        help="currency for cost-mode total budget (default: USD)",
+    )
+    parser.add_argument(
+        "--cny-rate",
+        type=float,
+        default=DEFAULT_CNY_RATE,
+        help=f"USD to CNY conversion rate for cost-mode budgets (default: {DEFAULT_CNY_RATE})",
+    )
     parser.add_argument("--no-browser", action="store_true", help="do not open browser tabs")
     parser.add_argument(
         "--keep-open",
@@ -1390,7 +1527,14 @@ def main(argv: Iterable[str] | None = None) -> int:
         max_web_search=max(0, args.max_web_search),
         max_web_fetch=max(0, args.max_web_fetch),
         max_heavy_artifacts=max(0, args.max_heavy_artifacts),
-        max_tokens=max(1, args.max_tokens),
+        max_tokens=max(0, args.max_tokens),
+    )
+    run_budget = RunBudget(
+        mode=args.total_budget_mode,
+        limit=max(0.0, float(args.total_budget)),
+        currency=args.budget_currency.upper(),
+        cny_rate=max(0.01, float(args.cny_rate)),
+        pricing=usage_metrics.load_pricing(),
     )
 
     root = args.root.expanduser().resolve()
@@ -1435,13 +1579,19 @@ def main(argv: Iterable[str] | None = None) -> int:
         parallel_limit = len(states)
     parallel_limit = max(1, min(parallel_limit, len(states)))
     print(f"Parallel:    up to {parallel_limit} worker(s) at once")
+    token_limit_text = (
+        f"{limits.max_tokens / 1_000_000:.1f}M tokens"
+        if limits.max_tokens > 0
+        else "no per-worker token cap"
+    )
     print(
         "Per-worker limits: "
         f"{limits.max_actions} actions, {limits.max_read_image} images, "
         f"{limits.max_web_search} searches, {limits.max_web_fetch} fetches, "
         f"{limits.max_heavy_artifacts} chart/table builds, "
-        f"{limits.max_tokens / 1_000_000:.1f}M tokens, {timeout:.0f}s timeout"
+        f"{token_limit_text}, {timeout:.0f}s timeout"
     )
+    print(f"Total budget:       {run_budget.describe()}")
     for state in states:
         print(f"  {state.name}: {state.directory}  ->  port {state.port}")
     emit_event(
@@ -1451,6 +1601,9 @@ def main(argv: Iterable[str] | None = None) -> int:
         results_dir=str(results_dir),
         agent_count=len(states),
         max_parallel=parallel_limit,
+        total_budget_mode=run_budget.mode,
+        total_budget=run_budget.limit,
+        budget_currency=run_budget.currency,
         root=str(root),
         workers=[
             {"worker": state.name, "command": state.command, "port": state.port, "directory": str(state.directory)}
@@ -1486,8 +1639,18 @@ def main(argv: Iterable[str] | None = None) -> int:
 
         def run_monitor(state: WorkerState) -> None:
             prompt = build_prompt(state.command, state.directory, results_dir, limits)
+            if run_budget.stop_event.is_set():
+                _stop_for_budget(
+                    state, run_budget.exceeded_reason or "total budget exceeded"
+                )
+                return
             with semaphore:
-                monitor_worker(state, prompt, timeout, limits)
+                if run_budget.stop_event.is_set():
+                    _stop_for_budget(
+                        state, run_budget.exceeded_reason or "total budget exceeded"
+                    )
+                    return
+                monitor_worker(state, prompt, timeout, limits, run_budget)
 
         threads: list[threading.Thread] = []
         for state in states:

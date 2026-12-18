@@ -230,6 +230,28 @@ Rules:
 """
 
 
+def confirmation_prompt(request: str) -> str:
+    """Ask the Manager to reflect the request back before any work starts."""
+    return f"""You are the Cereal Box manager for a multi-worker DeepSeek Harness pipeline.
+Do not execute the request. Do not call tools. Do not plan workers yet.
+
+The user wrote this command:
+<<<
+{request}
+>>>
+
+In 2-4 short plain-text sentences, reflect back what you understand the user
+wants. Name the concrete deliverables, any important constraints, and any
+assumption or ambiguity the user should confirm. Do not add Markdown, do not
+invent requirements, and do not start or change any work.
+"""
+
+
+def confirmation_accepted(answer: str) -> bool:
+    """Return True only for an explicit positive confirmation."""
+    return answer.strip().lower() in {"y", "yes", "confirm", "run", "ok", "proceed"}
+
+
 def retry_prompt(error: str) -> str:
     return (
         f"Your previous answer was not usable: {error}. "
@@ -878,6 +900,10 @@ def run_pipeline(
     max_web_fetch: int = pipeline.DEFAULT_MAX_WEB_FETCH,
     max_heavy_artifacts: int = pipeline.DEFAULT_MAX_HEAVY_ARTIFACTS,
     max_tokens: int = pipeline.DEFAULT_MAX_TOKENS,
+    total_budget_mode: str = "cost",
+    total_budget: float = pipeline.DEFAULT_TOTAL_BUDGET,
+    budget_currency: str = pipeline.DEFAULT_BUDGET_CURRENCY,
+    cny_rate: float = pipeline.DEFAULT_CNY_RATE,
     events: bool = False,
     on_event: Any = None,
     model: str = "",
@@ -910,6 +936,14 @@ def run_pipeline(
         str(max_heavy_artifacts),
         "--max-tokens",
         str(max_tokens),
+        "--total-budget-mode",
+        str(total_budget_mode),
+        "--total-budget",
+        str(total_budget),
+        "--budget-currency",
+        str(budget_currency),
+        "--cny-rate",
+        str(cny_rate),
     ]
     if no_browser:
         command.append("--no-browser")
@@ -1032,6 +1066,30 @@ def main(argv: Iterable[str] | None = None) -> int:
         default=pipeline.DEFAULT_MAX_TOKENS,
         help="maximum total tokens per worker",
     )
+    parser.add_argument(
+        "--total-budget-mode",
+        choices=("cost", "tokens"),
+        default="cost",
+        help="limit the whole run by cost or tokens",
+    )
+    parser.add_argument(
+        "--total-budget",
+        type=float,
+        default=pipeline.DEFAULT_TOTAL_BUDGET,
+        help="total run budget (currency amount or absolute token count)",
+    )
+    parser.add_argument(
+        "--budget-currency",
+        choices=("USD", "CNY"),
+        default=pipeline.DEFAULT_BUDGET_CURRENCY,
+        help="currency for a cost-mode total budget",
+    )
+    parser.add_argument(
+        "--cny-rate",
+        type=float,
+        default=pipeline.DEFAULT_CNY_RATE,
+        help="USD to CNY conversion rate",
+    )
     parser.add_argument("--no-browser", action="store_true", help="pass --no-browser to pipeline.py")
     parser.add_argument(
         "--reuse-manager-thread",
@@ -1057,6 +1115,11 @@ def main(argv: Iterable[str] | None = None) -> int:
         type=float,
         default=0.0,
         help="seconds between Manager live progress updates while workers run (0 disables; default 0)",
+    )
+    parser.add_argument(
+        "--confirm-mode",
+        action="store_true",
+        help="ask the Manager to reflect the command back and wait for user confirmation before planning",
     )
     parser.add_argument(
         "--model",
@@ -1170,6 +1233,51 @@ def main(argv: Iterable[str] | None = None) -> int:
 
         ensure_manager_window()
 
+        if args.confirm_mode:
+            manager_state.log(
+                f"[{pipeline.clock_text()}] CONFIRMATION REQUESTED BEFORE PLANNING"
+            )
+            understanding = ask_manager(
+                manager_state,
+                confirmation_prompt(request),
+                "COMMAND CONFIRMATION",
+                args.manager_timeout,
+                thread=thread,
+            )
+            manager_state.log(
+                f"[{pipeline.clock_text()}] MANAGER UNDERSTANDING:\n{understanding}"
+            )
+            emit_event(
+                "confirm_mode_request",
+                text=understanding,
+                request=request,
+            )
+            if args.events:
+                try:
+                    decision = sys.stdin.readline()
+                except Exception:
+                    decision = ""
+            else:
+                print("\nManager's understanding:\n", flush=True)
+                print(understanding, flush=True)
+                try:
+                    decision = input("\nConfirm and run? [y]es / [r]efine: ")
+                except EOFError:
+                    decision = ""
+            if confirmation_accepted(decision):
+                manager_state.log(
+                    f"[{pipeline.clock_text()}] USER CONFIRMED COMMAND UNDERSTANDING"
+                )
+                emit_event("confirm_mode_confirmed")
+            else:
+                manager_state.log(
+                    f"[{pipeline.clock_text()}] USER CHOSE TO REFINE; NO WORKERS STARTED"
+                )
+                emit_event("confirm_mode_refined")
+                emit_event("done", exit_code=0, aborted=True)
+                print("\nRefine the command and run again; no workers were started.", flush=True)
+                return 0
+
         plan: tuple[str, str, list[str], str] | None = None
         prompt = triage_prompt(request, root)
         for attempt in range(1, 4):
@@ -1280,6 +1388,10 @@ def main(argv: Iterable[str] | None = None) -> int:
             max_web_fetch=args.max_web_fetch,
             max_heavy_artifacts=args.max_heavy_artifacts,
             max_tokens=args.max_tokens,
+            total_budget_mode=args.total_budget_mode,
+            total_budget=args.total_budget,
+            budget_currency=args.budget_currency,
+            cny_rate=args.cny_rate,
             events=args.events,
             on_event=on_pipeline_event,
             model=args.model,

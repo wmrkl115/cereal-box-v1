@@ -110,5 +110,24 @@ class MonitorBudgetTest(unittest.TestCase):
             self.assertIn("tokens used", state.error)
 
 
+class RunBudgetTest(unittest.TestCase):
+    def test_total_token_budget_sets_stop(self) -> None:
+        budget = pipeline.RunBudget(mode="tokens", limit=10)
+        self.assertFalse(budget.add(6, 0))
+        self.assertTrue(budget.add(6, 0))
+        self.assertTrue(budget.stop_event.is_set())
+        self.assertIn("total tokens", budget.exceeded_reason)
+
+    def test_total_cost_budget_uses_usd_and_cny(self) -> None:
+        usd = pipeline.RunBudget(mode="cost", limit=1.0, currency="USD")
+        self.assertFalse(usd.add(0, 0.6))
+        self.assertTrue(usd.add(0, 0.6))
+
+        cny = pipeline.RunBudget(mode="cost", limit=7.2, currency="CNY", cny_rate=7.2)
+        self.assertFalse(cny.add(0, 0.6))
+        self.assertTrue(cny.add(0, 0.6))
+        self.assertIn("CNY", cny.exceeded_reason)
+
+
 if __name__ == "__main__":
     unittest.main()

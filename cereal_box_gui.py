@@ -788,6 +788,19 @@ class CerealBoxStation:
             font=F_SMALL,
         ).pack(side="left", padx=(10, 0))
 
+        self.confirm_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            controls,
+            text="Confirm mode",
+            variable=self.confirm_var,
+            bg=CARD,
+            activebackground=CARD,
+            selectcolor=CARD,
+            highlightthickness=0,
+            fg=TEXT,
+            font=F_SMALL,
+        ).pack(side="left", padx=(10, 0))
+
         model_row = tk.Frame(body, bg=CARD)
         model_row.pack(fill="x", pady=(8, 0))
         tk.Label(
@@ -888,8 +901,6 @@ class CerealBoxStation:
         guard_spin("Fetches", self.max_fetches_var, 0, 30)
         self.max_builds_var = tk.StringVar(value="4")
         guard_spin("Chart/table builds", self.max_builds_var, 0, 20)
-        self.max_tokens_var = tk.StringVar(value="8")
-        guard_spin("Token budget (M/worker)", self.max_tokens_var, 1, 50)
 
         tk.Label(
             guards,
@@ -898,9 +909,73 @@ class CerealBoxStation:
             fg=MUTED,
             font=F_SMALL,
         ).pack(side="left")
+
+        budget_row = tk.Frame(body, bg=CARD)
+        budget_row.pack(fill="x", pady=(10, 0))
+        tk.Label(
+            budget_row,
+            text="Total Budget Control",
+            bg=CARD,
+            fg=TEXT,
+            font=F_BOLD,
+        ).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        self.total_budget_var = tk.StringVar(value="5")
+        self.total_budget_spin = tk.Spinbox(
+            budget_row,
+            from_=1,
+            to=100000,
+            increment=1,
+            width=8,
+            textvariable=self.total_budget_var,
+            font=F_BOLD,
+            relief="flat",
+            bg=FIELD,
+            fg=TEXT,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+        )
+        self.total_budget_spin.grid(row=0, column=1, padx=(0, 6))
+        self.budget_mode_var = tk.StringVar(value="Limit cost")
+        self.budget_mode_combo = ttk.Combobox(
+            budget_row,
+            textvariable=self.budget_mode_var,
+            values=("Limit cost", "Limit tokens"),
+            state="readonly",
+            width=14,
+            font=F_SMALL,
+        )
+        self.budget_mode_combo.grid(row=0, column=2, padx=(0, 6))
+        self.budget_mode_combo.bind("<<ComboboxSelected>>", self._on_budget_mode_changed)
+        self.budget_currency_var = tk.StringVar(value="USD")
+        self.budget_currency_combo = ttk.Combobox(
+            budget_row,
+            textvariable=self.budget_currency_var,
+            values=("USD", "CNY"),
+            state="readonly",
+            width=6,
+            font=F_SMALL,
+        )
+        self.budget_currency_combo.grid(row=0, column=3, padx=(0, 6))
+        self.budget_unit_label = tk.Label(
+            budget_row,
+            text="",
+            bg=CARD,
+            fg=MUTED,
+            font=F_SMALL,
+        )
+        self.budget_unit_label.grid(row=0, column=3, padx=(0, 6))
+        tk.Label(
+            budget_row,
+            text="stops all workers when reached",
+            bg=CARD,
+            fg=MUTED,
+            font=F_SMALL,
+        ).grid(row=0, column=4, sticky="w", padx=(6, 0))
+        self._on_budget_mode_changed()
+
         tk.Label(
             body,
-            text="Ctrl+Enter runs. The Manager's planning, live updates, workers, briefing and result links all stay in this window.",
+            text="Ctrl+Enter runs. Confirm mode makes the Manager restate your command before any worker starts.",
             bg=CARD,
             fg=MUTED,
             font=F_SMALL,
@@ -925,6 +1000,17 @@ class CerealBoxStation:
                     "Choose a model above to override it for this run."
                 )
             )
+
+    def _on_budget_mode_changed(self, _event: Any = None) -> None:
+        if not hasattr(self, "budget_unit_label"):
+            return
+        if self.budget_mode_var.get() == "Limit tokens":
+            self.budget_currency_combo.grid_remove()
+            self.budget_unit_label.configure(text="million tokens")
+            self.budget_unit_label.grid()
+        else:
+            self.budget_unit_label.grid_remove()
+            self.budget_currency_combo.grid()
 
     def _build_workflow_card(self, parent: tk.Widget) -> tk.Frame:
         card, body, _ = self._card(parent, "Live workflow", "Manager → plan → workers → briefing")
@@ -1420,13 +1506,28 @@ class CerealBoxStation:
                 value = default
             return max(low, min(high, value))
 
+        def float_option(variable: tk.StringVar, default: float, low: float, high: float) -> float:
+            try:
+                value = float(variable.get())
+            except (TypeError, ValueError):
+                value = default
+            return max(low, min(high, value))
+
         parallel = int_option(self.parallel_var, 3, 1, 8)
         max_actions = int_option(self.max_actions_var, 60, 5, 200)
         max_images = int_option(self.max_images_var, 3, 0, 10)
         max_searches = int_option(self.max_searches_var, 8, 0, 30)
         max_fetches = int_option(self.max_fetches_var, 6, 0, 30)
         max_builds = int_option(self.max_builds_var, 4, 0, 20)
-        max_tokens = int_option(self.max_tokens_var, 8, 1, 50) * 1_000_000
+        budget_mode = (
+            "tokens" if self.budget_mode_var.get() == "Limit tokens" else "cost"
+        )
+        budget_amount = float_option(self.total_budget_var, 5.0, 0.01, 1_000_000.0)
+        if budget_mode == "tokens":
+            total_budget_value: float | int = int(budget_amount * 1_000_000)
+        else:
+            total_budget_value = budget_amount
+        budget_currency = self.budget_currency_var.get() or "USD"
         temp = tempfile.NamedTemporaryFile(
             mode="w", suffix=".txt", prefix="cereal-box-request-", delete=False, encoding="utf-8"
         )
@@ -1456,12 +1557,20 @@ class CerealBoxStation:
             "--max-heavy-artifacts",
             str(max_builds),
             "--max-tokens",
-            str(max_tokens),
+            "0",
+            "--total-budget-mode",
+            budget_mode,
+            "--total-budget",
+            str(total_budget_value),
+            "--budget-currency",
+            budget_currency,
         ]
         if self.reuse_var.get():
             command.append("--reuse-manager-thread")
         if not self.browser_var.get():
             command.append("--no-browser")
+        if self.confirm_var.get():
+            command.append("--confirm-mode")
         model_id = deepseek_models.id_for_display(self.model_var.get())
         if model_id:
             command.extend(["--model", model_id])
@@ -1470,6 +1579,7 @@ class CerealBoxStation:
         self.usage_tracker.reset()
         self._usage_last_refresh = 0.0
         self.user_stopped = False
+        self.confirm_refine_requested = False
         self.reports_shown = 0
         self.briefing_shown = ""
         self.results_scanned_for = ""
@@ -1734,6 +1844,13 @@ class CerealBoxStation:
                 pass
             self.request_file = None
         self.request_text.configure(state="normal")
+        if getattr(self, "confirm_refine_requested", False):
+            self.confirm_refine_requested = False
+            try:
+                self.request_text.focus_set()
+                self.request_text.mark_set("insert", "end-1c")
+            except tk.TclError:
+                pass
         self.run_button.configure(state="normal")
         self.stop_button.configure(state="disabled")
         self.refresh_all()
@@ -1768,6 +1885,8 @@ class CerealBoxStation:
         self.state.apply_event(event)
         if event.get("event") == "confirm_agents":
             self._ask_agent_confirmation(event)
+        if event.get("event") == "confirm_mode_request":
+            self._ask_command_confirmation(event)
         self.refresh_all()
 
     def _ask_agent_confirmation(self, event: dict[str, Any]) -> None:
@@ -1789,6 +1908,96 @@ class CerealBoxStation:
             self.process.stdin.flush()
         except Exception:
             pass
+
+    def _ask_command_confirmation(self, event: dict[str, Any]) -> None:
+        """Show the Manager's understanding and let the user confirm or refine."""
+        if self.process is None or self.process.stdin is None:
+            return
+        existing = getattr(self, "_confirm_dialog", None)
+        if existing is not None and self._window_alive(existing):
+            return
+        understanding = str(event.get("text", "")).strip() or "(the Manager returned no restatement)"
+        dialog = tk.Toplevel(self.root)
+        self._confirm_dialog = dialog
+        dialog.title("Confirm command")
+        dialog.configure(bg=BG)
+        dialog.transient(self.root)
+        dialog.resizable(False, False)
+        dialog.protocol("WM_DELETE_WINDOW", lambda: respond("refine"))
+
+        body = tk.Frame(dialog, bg=CARD, padx=18, pady=16)
+        body.pack(fill="both", expand=True, padx=1, pady=1)
+        tk.Label(
+            body,
+            text="Manager's understanding of your command",
+            bg=CARD,
+            fg=MUTED,
+            font=F_SMALL,
+            anchor="w",
+        ).pack(fill="x")
+        text = tk.Text(
+            body,
+            height=8,
+            width=64,
+            wrap="word",
+            font=F_BODY,
+            bg=FIELD,
+            fg=TEXT,
+            relief="flat",
+            highlightthickness=1,
+            highlightbackground=BORDER,
+            padx=10,
+            pady=8,
+        )
+        text.pack(fill="both", expand=True, pady=(8, 14))
+        text.insert("1.0", understanding)
+        text.configure(state="disabled")
+
+        buttons = tk.Frame(body, bg=CARD)
+        buttons.pack(fill="x")
+        tk.Label(
+            buttons,
+            text="No workers have started yet.",
+            bg=CARD,
+            fg=MUTED,
+            font=F_SMALL,
+        ).pack(side="left")
+
+        def respond(answer: str) -> None:
+            try:
+                if self.process is not None and self.process.stdin is not None:
+                    self.process.stdin.write(answer + "\n")
+                    self.process.stdin.flush()
+            except Exception:
+                pass
+            if answer == "confirm":
+                self.state._add_report("info", "USER", "Confirmed the command understanding.")
+            else:
+                self.confirm_refine_requested = True
+                self.state._add_report(
+                    "info", "USER", "Refine requested; no workers are being started."
+                )
+            try:
+                dialog.grab_release()
+                dialog.destroy()
+            except tk.TclError:
+                pass
+
+        self._button(buttons, "Refine command", lambda: respond("refine"), small=True).pack(
+            side="right", padx=(8, 0)
+        )
+        self._button(buttons, "Confirm and run", lambda: respond("confirm"), primary=True).pack(
+            side="right"
+        )
+        self.root.update_idletasks()
+        try:
+            x = self.root.winfo_rootx() + max(0, (self.root.winfo_width() - 620) // 2)
+            y = self.root.winfo_rooty() + 140
+            dialog.geometry(f"+{x}+{y}")
+        except tk.TclError:
+            pass
+        dialog.grab_set()
+        dialog.focus_set()
 
     def handle_process_exit(self, returncode: int) -> None:
         was_running = self.state.running

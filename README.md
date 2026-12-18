@@ -18,8 +18,12 @@ Push a version tag and the whole release pipeline runs by itself.
 
 - Manager plans work, workers run in parallel, results are collected per run.
 - Parallel workers are configurable from 1 (serial) to 8.
+- Confirm mode: the Manager restates the command before any worker starts, and
+  you choose Confirm or Refine.
 - Per-worker guard rails: timeout, tool actions, screenshots, searches, web
-  fetches, chart/spreadsheet builds, and total token budget.
+  fetches, and chart/spreadsheet builds.
+- Total Budget Control: one run-wide limit in USD or CNY, or in tokens. All
+  workers stop when the limit is reached.
 - DeepSeek model selector, dark mode, usage/cost dashboard, and work summary.
 - A portable runtime workspace is created at `~/CerealBox` on first launch so
   the packaged app always has a writable folder.
@@ -151,7 +155,7 @@ runner cancels a worker turn when one is crossed. Defaults:
 | Web searches per worker | 8 |
 | Web fetches per worker | 6 |
 | Chart/spreadsheet build runs | 4 |
-| Token budget per worker | 8M |
+| Total Budget Control | 5 USD, or a token limit |
 | Worker timeout | 600s |
 | Hard agent maximum | 8 |
 
