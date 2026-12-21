@@ -175,4 +175,4 @@ python3 tests/gui_smoke.py
   That folder is the workspace for `Manager/`, worker folders, and
   `work-results/`.
 - The release pipeline builds separate Apple Silicon (`macos-latest`) and
-  Intel (`macos-13`) macOS artifacts.
+  Intel (`macos-15-intel`) macOS artifacts.

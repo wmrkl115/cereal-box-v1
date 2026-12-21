@@ -22,7 +22,7 @@ jobs:
           - os: macos-latest
             artifact: build-macOS-Apple-Silicon
             asset: DeepSeek-Cereal-Box-macOS-Apple-Silicon.zip
-          - os: macos-13
+          - os: macos-15-intel
             artifact: build-macOS-Intel
             asset: DeepSeek-Cereal-Box-macOS-Intel.zip
           - os: ubuntu-22.04
