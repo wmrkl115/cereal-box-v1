@@ -909,7 +909,7 @@ def run_pipeline(
     model: str = "",
 ) -> tuple[int, str]:
     script = root / "pipeline.py"
-    if not script.is_file():
+    if not getattr(sys, "frozen", False) and not script.is_file():
         raise RuntimeError(f"pipeline.py not found in {root}")
     if getattr(sys, "frozen", False):
         command = [sys.executable, "--internal-pipeline"]
@@ -1145,7 +1145,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     root = args.root.expanduser().resolve()
     if not root.is_dir():
         raise SystemExit(f"cereal-box folder does not exist: {root}")
-    if not (root / "pipeline.py").is_file():
+    if not getattr(sys, "frozen", False) and not (root / "pipeline.py").is_file():
         raise SystemExit(f"pipeline.py not found in {root}")
 
     manager_dir = root / MANAGER_FOLDER

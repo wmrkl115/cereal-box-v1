@@ -691,7 +691,7 @@
 
         <div class="install-panel" id="install-macos" role="tabpanel">
           <ol class="install-steps">
-            <li class="install-step"><div><strong>Download the macOS build</strong><span>On GitHub Releases, download <code>DeepSeek-Cereal-Box-macOS.zip</code>.</span></div></li>
+            <li class="install-step"><div><strong>Download the macOS build</strong><span>On GitHub Releases, choose <code>DeepSeek-Cereal-Box-macOS-Apple-Silicon.zip</code> or <code>DeepSeek-Cereal-Box-macOS-Intel.zip</code>. Apple menu → About This Mac shows your chip.</span></div></li>
             <li class="install-step"><div><strong>Unzip and move the app</strong><span>Double-click the ZIP, then drag <strong>DeepSeek Cereal Box.app</strong> into your Applications folder.</span></div></li>
             <li class="install-step"><div><strong>Open it the first time</strong><span>macOS will block an unsigned app if you double-click it. Right-click the app, choose <strong>Open</strong>, then confirm Open again.</span></div></li>
             <li class="install-step"><div><strong>Add your DeepSeek API key</strong><span>The first-run workspace is <code>~/CerealBox</code>. Open the API key dialog from the header, save your key, and start a run.</span></div></li>
@@ -706,7 +706,7 @@
           </ol>
         </div>
 
-        <p class="install-note"><strong>Not technical?</strong> Use the big white download button — it detects your OS and picks the right build. If you accidentally downloaded a source ZIP, open GitHub Releases and grab the Windows <code>.exe</code> or macOS <code>.zip</code> instead.</p>
+        <p class="install-note"><strong>Not technical?</strong> Use the big white download button — it detects your OS and picks the right build. If you accidentally downloaded a source ZIP, open GitHub Releases and grab the Windows <code>.exe</code> or macOS <code>.zip</code> instead. On Mac, if the app says it is not supported, download the other Mac build (Apple Silicon vs Intel).</p>
         <p class="install-note">Prefer to run from source? Download this repository, run <code>python3 -m pip install -r requirements.txt</code>, then start with <code>./cereal-box</code>. The app needs Python 3.10+ with Tkinter.</p>
       </div>
     </section>
@@ -781,14 +781,33 @@
     function detectOS() {
       const ua = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || "";
       if (/win/i.test(ua)) return "Windows";
-      if (/mac|iphone|ipad|ipod/i.test(ua)) return "macOS";
+      if (/mac/i.test(ua)) return "macOS";
       if (/linux/i.test(ua)) return "Linux";
       return "";
     }
 
-    function pickAsset(assets, os) {
+    async function detectMacArch() {
+      try {
+        if (navigator.userAgentData?.getHighEntropyValues) {
+          const hints = await navigator.userAgentData.getHighEntropyValues(["architecture"]);
+          if (hints.architecture === "arm") return "arm64";
+          if (hints.architecture === "x86") return "x86_64";
+        }
+      } catch (error) {
+        // Fall through to the compatibility choice.
+      }
+      return "x86_64";
+    }
+
+    function pickAsset(assets, os, macArch) {
       if (os === "Windows") return assets.find((a) => /windows|\.exe$/i.test(a.name));
-      if (os === "macOS") return assets.find((a) => /macos|darwin|\.zip$/i.test(a.name));
+      if (os === "macOS") {
+        const preferred = macArch === "arm64"
+          ? /apple.?silicon|arm64/i
+          : /intel|x86_64|x86-64/i;
+        return assets.find((a) => preferred.test(a.name))
+          || assets.find((a) => /macos|darwin/i.test(a.name));
+      }
       if (os === "Linux") return assets.find((a) => /linux/i.test(a.name));
       return null;
     }
@@ -802,11 +821,12 @@
 
     async function setupDownloads() {
       const os = detectOS();
+      const macArch = os === "macOS" ? await detectMacArch() : "";
       try {
         const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
         if (!response.ok) throw new Error("release unavailable");
         const release = await response.json();
-        const asset = pickAsset(release.assets || [], os);
+        const asset = pickAsset(release.assets || [], os, macArch);
         if (!asset) {
           for (const button of downloadButtons) {
             setButtonLink(button, release.html_url, "Open the latest release", true);
@@ -820,7 +840,10 @@
           setButtonLink(button, asset.browser_download_url, `Download for ${os}`, true);
         }
         if (downloadNote) {
-          downloadNote.textContent = `Latest release ${release.tag_name}. No Python, no terminal, no setup — the button picked the ${os} build.`;
+          const archText = os === "macOS"
+            ? (macArch === "arm64" ? "Apple Silicon" : "Intel; Apple Silicon Macs can also use this with Rosetta")
+            : "";
+          downloadNote.textContent = `Latest release ${release.tag_name}. No Python, no terminal, no setup — the button picked the ${os}${archText ? ` (${archText})` : ""} build.`;
         }
       } catch (error) {
         for (const button of downloadButtons) {

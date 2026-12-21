@@ -95,7 +95,8 @@ three build jobs and the release job to finish green. Then open **Releases**;
 you should see:
 
 - `DeepSeek-Cereal-Box-Windows.exe`
-- `DeepSeek-Cereal-Box-macOS.zip`
+- `DeepSeek-Cereal-Box-macOS-Apple-Silicon.zip`
+- `DeepSeek-Cereal-Box-macOS-Intel.zip`
 - `DeepSeek-Cereal-Box-Linux-x86_64`
 
 You can also test the build without creating a release by running the workflow
@@ -173,6 +174,5 @@ python3 tests/gui_smoke.py
 - The frozen build copies runtime files into `~/CerealBox` on first launch.
   That folder is the workspace for `Manager/`, worker folders, and
   `work-results/`.
-- The macOS build is produced on the current `macos-latest` runner
-  architecture (normally Apple Silicon). Build an Intel artifact separately if
-  you need one.
+- The release pipeline builds separate Apple Silicon (`macos-latest`) and
+  Intel (`macos-13`) macOS artifacts.

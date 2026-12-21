@@ -1443,7 +1443,7 @@ class CerealBoxStation:
         if not chosen:
             return
         root = Path(chosen).expanduser().resolve()
-        if not (root / "pipeline.py").is_file():
+        if not getattr(sys, "frozen", False) and not (root / "pipeline.py").is_file():
             messagebox.showerror(
                 "Cereal Box",
                 f"pipeline.py was not found in {root}.\n"
@@ -1469,14 +1469,14 @@ class CerealBoxStation:
         if not request:
             messagebox.showinfo("Cereal Box", "Describe what you want the Manager to do first.", parent=self.root)
             return
-        if not self.init_script.is_file():
+        if not getattr(sys, "frozen", False) and not self.init_script.is_file():
             messagebox.showerror(
                 "Cereal Box",
                 f"init.py was not found at {self.init_script}.",
                 parent=self.root,
             )
             return
-        if not (self.workspace_root / "pipeline.py").is_file():
+        if not getattr(sys, "frozen", False) and not (self.workspace_root / "pipeline.py").is_file():
             messagebox.showerror(
                 "Cereal Box",
                 f"pipeline.py was not found in {self.workspace_root}.\n"
@@ -1638,14 +1638,14 @@ class CerealBoxStation:
         """Ask the manager, in a child process, to summarize all collected works."""
         if self.is_running() or self.is_summarizing():
             return
-        if not self.init_script.is_file():
+        if not getattr(sys, "frozen", False) and not self.init_script.is_file():
             messagebox.showerror(
                 "Cereal Box",
                 f"init.py was not found at {self.init_script}.",
                 parent=self.root,
             )
             return
-        if not (self.workspace_root / "pipeline.py").is_file():
+        if not getattr(sys, "frozen", False) and not (self.workspace_root / "pipeline.py").is_file():
             messagebox.showerror(
                 "Cereal Box",
                 f"pipeline.py was not found in {self.workspace_root}.\n"
@@ -2538,7 +2538,7 @@ def main(argv: list[str] | None = None) -> int:
     default_root = Path(__file__).resolve().parent
     workspace = (args.root.expanduser().resolve() if args.root else default_root)
     init_script = workspace / "init.py"
-    if not init_script.is_file():
+    if not getattr(sys, "frozen", False) and not init_script.is_file():
         print(f"init.py not found in {workspace}; the station needs the Cereal Box components.", file=sys.stderr)
         return 1
     app = CerealBoxStation(workspace, init_script)

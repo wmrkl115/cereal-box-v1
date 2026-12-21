@@ -20,8 +20,11 @@ jobs:
             artifact: build-Windows
             asset: DeepSeek-Cereal-Box-Windows.exe
           - os: macos-latest
-            artifact: build-macOS
-            asset: DeepSeek-Cereal-Box-macOS.zip
+            artifact: build-macOS-Apple-Silicon
+            asset: DeepSeek-Cereal-Box-macOS-Apple-Silicon.zip
+          - os: macos-13
+            artifact: build-macOS-Intel
+            asset: DeepSeek-Cereal-Box-macOS-Intel.zip
           - os: ubuntu-22.04
             artifact: build-Linux
             asset: DeepSeek-Cereal-Box-Linux-x86_64
