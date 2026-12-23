@@ -535,7 +535,7 @@
             <span>Download Cereal Box</span>
             <span aria-hidden="true">↓</span>
           </a>
-          <a class="btn btn-primary" id="hero-mac-arm" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Apple Silicon</a>
+          <a class="btn btn-primary" id="hero-mac-arm" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Silicon Mac</a>
           <a class="btn btn-ghost" id="hero-mac-intel" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Intel Mac</a>
           <a class="btn btn-ghost" href="https://github.com/wmrkl115/cereal-box-v1" target="_blank" rel="noopener">View source on GitHub</a>
         </div>
@@ -694,7 +694,7 @@
 
         <div class="install-panel" id="install-macos" role="tabpanel">
           <ol class="install-steps">
-            <li class="install-step"><div><strong>Download the macOS build</strong><span>On GitHub Releases, choose <code>DeepSeek-Cereal-Box-macOS-Apple-Silicon.zip</code> or <code>DeepSeek-Cereal-Box-macOS-Intel.zip</code>. Apple menu → About This Mac shows your chip.</span></div></li>
+            <li class="install-step"><div><strong>Download the macOS build</strong><span>On GitHub Releases, choose the <strong>Silicon Mac</strong> build (Apple's M1/M2/M3/M4 chips; file name contains <code>Apple-Silicon</code>) or the <strong>Intel Mac</strong> build. Apple menu → About This Mac shows your chip.</span></div></li>
             <li class="install-step"><div><strong>Unzip and move the app</strong><span>Double-click the ZIP, then drag <strong>DeepSeek Cereal Box.app</strong> into your Applications folder.</span></div></li>
             <li class="install-step"><div><strong>Open it the first time</strong><span>macOS will block an unsigned app if you double-click it. Right-click the app, choose <strong>Open</strong>, then confirm Open again.</span></div></li>
             <li class="install-step"><div><strong>Add your DeepSeek API key</strong><span>The first-run workspace is <code>~/CerealBox</code>. Open the API key dialog from the header, save your key, and start a run.</span></div></li>
@@ -709,7 +709,7 @@
           </ol>
         </div>
 
-        <p class="install-note"><strong>Not technical?</strong> Use the big white download button — it detects your OS and picks the right build. If you accidentally downloaded a source ZIP, open GitHub Releases and grab the Windows <code>.exe</code> or macOS <code>.zip</code> instead. On Mac, if the app says it is not supported, download the other Mac build (Apple Silicon vs Intel).</p>
+        <p class="install-note"><strong>Not technical?</strong> Use the big white download button — it detects your OS and picks the right build. If you accidentally downloaded a source ZIP, open GitHub Releases and grab the Windows <code>.exe</code> or macOS <code>.zip</code> instead. On Mac, if the app says it is not supported, download the other Mac build (Silicon Mac vs Intel Mac).</p>
         <p class="install-note">Prefer to run from source? Download this repository, run <code>python3 -m pip install -r requirements.txt</code>, then start with <code>./cereal-box</code>. The app needs Python 3.10+ with Tkinter.</p>
       </div>
     </section>
@@ -722,7 +722,7 @@
           <span>Download Cereal Box</span>
           <span aria-hidden="true">↓</span>
         </a>
-        <a class="btn btn-primary" id="cta-mac-arm" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Apple Silicon</a>
+        <a class="btn btn-primary" id="cta-mac-arm" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Silicon Mac</a>
         <a class="btn btn-ghost" id="cta-mac-intel" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Intel Mac</a>
         <a class="btn btn-ghost" href="https://github.com/wmrkl115/cereal-box-v1/archive/refs/heads/main.zip" download>Source ZIP (for developers)</a>
       </div>
@@ -815,11 +815,11 @@
     function pickAsset(assets, os, macArch) {
       if (os === "Windows") return assets.find((a) => /windows|\.exe$/i.test(a.name));
       if (os === "macOS") {
+        const macAssets = assets.filter((a) => /macos|darwin/i.test(a.name));
         const preferred = macArch === "arm64"
-          ? /apple.?silicon|arm64/i
+          ? /silicon|arm64/i
           : /intel|x86_64|x86-64/i;
-        return assets.find((a) => preferred.test(a.name))
-          || assets.find((a) => /macos|darwin/i.test(a.name));
+        return macAssets.find((a) => preferred.test(a.name)) || macAssets[0] || null;
       }
       if (os === "Linux") return assets.find((a) => /linux/i.test(a.name));
       return null;
@@ -846,14 +846,14 @@
             for (const button of downloadButtons) button.hidden = true;
             for (const button of macArmButtons) {
               button.hidden = false;
-              setButtonLink(button, arm.browser_download_url, "Download for Apple Silicon", true);
+              setButtonLink(button, arm.browser_download_url, "Download for Silicon Mac", true);
             }
             for (const button of macIntelButtons) {
               button.hidden = false;
               setButtonLink(button, intel.browser_download_url, "Download for Intel Mac", true);
             }
             if (downloadNote) {
-              downloadNote.textContent = `Latest release ${release.tag_name}. Choose Apple Silicon or Intel — both are ready.`;
+              downloadNote.textContent = `Latest release ${release.tag_name}. Choose Silicon Mac or Intel Mac — both are ready.`;
             }
             return;
           }
@@ -873,7 +873,7 @@
         }
         if (downloadNote) {
           const archText = os === "macOS"
-            ? (macArch === "arm64" ? "Apple Silicon" : "Intel; Apple Silicon Macs can also use this with Rosetta")
+            ? (macArch === "arm64" ? "Silicon Mac" : "Intel Mac; Silicon Macs can also use this with Rosetta")
             : "";
           downloadNote.textContent = `Latest release ${release.tag_name}. No Python, no terminal, no setup — the button picked the ${os}${archText ? ` (${archText})` : ""} build.`;
         }
