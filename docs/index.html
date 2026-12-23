@@ -24,6 +24,7 @@
     }
 
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
@@ -534,6 +535,8 @@
             <span>Download Cereal Box</span>
             <span aria-hidden="true">↓</span>
           </a>
+          <a class="btn btn-primary" id="hero-mac-arm" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Apple Silicon</a>
+          <a class="btn btn-ghost" id="hero-mac-intel" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Intel Mac</a>
           <a class="btn btn-ghost" href="https://github.com/wmrkl115/cereal-box-v1" target="_blank" rel="noopener">View source on GitHub</a>
         </div>
         <div class="hero-meta">
@@ -719,6 +722,8 @@
           <span>Download Cereal Box</span>
           <span aria-hidden="true">↓</span>
         </a>
+        <a class="btn btn-primary" id="cta-mac-arm" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Apple Silicon</a>
+        <a class="btn btn-ghost" id="cta-mac-intel" href="https://github.com/wmrkl115/cereal-box-v1/releases/latest" hidden>Download for Intel Mac</a>
         <a class="btn btn-ghost" href="https://github.com/wmrkl115/cereal-box-v1/archive/refs/heads/main.zip" download>Source ZIP (for developers)</a>
       </div>
       <small id="download-note">The big button detects your OS and grabs the right app build. No Python, no terminal, no setup.</small>
@@ -776,6 +781,14 @@
       document.getElementById("hero-download"),
       document.getElementById("cta-download"),
     ].filter(Boolean);
+    const macArmButtons = [
+      document.getElementById("hero-mac-arm"),
+      document.getElementById("cta-mac-arm"),
+    ].filter(Boolean);
+    const macIntelButtons = [
+      document.getElementById("hero-mac-intel"),
+      document.getElementById("cta-mac-intel"),
+    ].filter(Boolean);
     const downloadNote = document.getElementById("download-note");
 
     function detectOS() {
@@ -826,6 +839,25 @@
         const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
         if (!response.ok) throw new Error("release unavailable");
         const release = await response.json();
+        if (os === "macOS") {
+          const arm = pickAsset(release.assets || [], "macOS", "arm64");
+          const intel = pickAsset(release.assets || [], "macOS", "x86_64");
+          if (arm && intel) {
+            for (const button of downloadButtons) button.hidden = true;
+            for (const button of macArmButtons) {
+              button.hidden = false;
+              setButtonLink(button, arm.browser_download_url, "Download for Apple Silicon", true);
+            }
+            for (const button of macIntelButtons) {
+              button.hidden = false;
+              setButtonLink(button, intel.browser_download_url, "Download for Intel Mac", true);
+            }
+            if (downloadNote) {
+              downloadNote.textContent = `Latest release ${release.tag_name}. Choose Apple Silicon or Intel — both are ready.`;
+            }
+            return;
+          }
+        }
         const asset = pickAsset(release.assets || [], os, macArch);
         if (!asset) {
           for (const button of downloadButtons) {

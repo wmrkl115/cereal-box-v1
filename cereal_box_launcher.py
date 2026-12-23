@@ -10,6 +10,7 @@ below.  Source runs keep the normal, unchanged child-process behaviour.
 from __future__ import annotations
 
 import shutil
+import os
 import sys
 from pathlib import Path
 
@@ -96,6 +97,17 @@ def _ensure_std_streams() -> None:
             pass
 
 
+def _ensure_dsh_home() -> None:
+    """Make sure the folder that holds .credentials.yaml exists."""
+    directory = Path(
+        os.environ.get("DSH_HOME") or (Path.home() / ".dsh")
+    ).expanduser()
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+
+
 def main() -> int:
     argv = sys.argv[1:]
     if argv[:1] == ["--internal-init"]:
@@ -113,6 +125,7 @@ def main() -> int:
 
     if getattr(sys, "frozen", False):
         _hide_windows_console()
+        _ensure_dsh_home()
         workspace = _ensure_workspace()
         return cereal_box_gui.main(["--root", str(workspace), *argv])
     return cereal_box_gui.main(argv)

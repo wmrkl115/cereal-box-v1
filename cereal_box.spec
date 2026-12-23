@@ -31,6 +31,7 @@ a = Analysis(
         "requests",
         "websocket",
         "zstandard",
+        "yaml",
         "tkinter",
         "tkinter.ttk",
     ],

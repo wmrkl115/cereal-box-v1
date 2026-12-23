@@ -41,6 +41,16 @@ def credentials_path(home: Path | None = None) -> Path:
     return (Path(home) if home is not None else dsh_home()) / ".credentials.yaml"
 
 
+def ensure_credentials_dir(home: Path | None = None) -> Path:
+    """Create the DSH home folder if it does not exist yet."""
+    directory = Path(home) if home is not None else dsh_home()
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+    return directory
+
+
 def mask_key(value: str) -> str:
     """Return a display-safe preview; never the full secret."""
     value = value.strip()
@@ -134,6 +144,7 @@ def resolve_key(path: Path | None = None, project_dir: Path | None = None) -> tu
 
 def key_status(path: Path | None = None, project_dir: Path | None = None) -> dict[str, Any]:
     path = path or credentials_path()
+    ensure_credentials_dir(path.parent)
     key, source = resolve_key(path, project_dir)
     return {
         "configured": bool(key),
@@ -243,13 +254,20 @@ def _atomic_write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=".credentials.", dir=str(path.parent))
     try:
-        os.fchmod(fd, 0o600)
+        if hasattr(os, "fchmod"):
+            try:
+                os.fchmod(fd, 0o600)
+            except OSError:
+                pass
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, path)
-        os.chmod(path, 0o600)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
     finally:
         try:
             os.unlink(temporary)
